@@ -1,0 +1,51 @@
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const io=new IntersectionObserver(a=>a.forEach(e=>e.isIntersecting&&e.target.classList.add('on')),{threshold:.08});all('.r').forEach(e=>io.observe(e));
+$('#list').innerHTML=[['Coding quiz console','Education hardware','A handheld device that teaches Python through multiple-choice questions and hints.'],['Wireless Pico flasher','Embedded tooling, working','An ESP8266 web page that programs a Raspberry Pi Pico over Wi-Fi.'],['Xelitelabs S3V1','Board design, in progress','An ESP32-S3 development board with battery charging.']].map(p=>`<article class="g"><h3>${p[0]}</h3><small>${p[1]}</small><p>${p[2]}</p></article>`).join('');
+const menu=$('#menu'),burger=$('#burger');
+const toggle=o=>{menu.classList.toggle('open',o);burger.setAttribute('aria-expanded',o)};
+burger.onclick=()=>toggle(!menu.classList.contains('open'));menu.onclick=()=>toggle(false);
+onkeydown=e=>e.key=='Escape'&&toggle(false);
+addEventListener('pointerdown',e=>e.target.closest('#menu,#burger')||toggle(false));
+const themes=[['Orange','255 106 42',.8],['Green','52 211 120',.45],['White','244 241 236',.25],['Blue','70 140 255',.8],['Amber','255 191 0',.4]];
+let th=3,paint=()=>{};try{const saved=localStorage.getItem('theme');if(saved!==null&&Number.isInteger(Number(saved))&&Number(saved)>=0&&Number(saved)<themes.length)th=Number(saved)}catch(e){}
+const setTheme=i=>{th=i%themes.length;const[n,c,al]=themes[th],s=document.documentElement.style;s.setProperty('--rgb',c);s.setProperty('--a',al);$('#theme').title=n+' theme';paint(c);try{localStorage.setItem('theme',th)}catch(e){}};
+$('#theme').onclick=()=>setTheme(th+1);setTheme(th);
+const modeButton=$('#mode');
+let mode='dark';try{const saved=localStorage.getItem('colorMode');if(saved==='light'||saved==='dark')mode=saved}catch(e){}
+const setMode=value=>{mode=value;document.documentElement.dataset.mode=mode;const light=mode==='light';modeButton.innerHTML=`<span aria-hidden="true">${light?'☾':'☼'}</span>`;modeButton.setAttribute('aria-label',`Switch to ${light?'dark':'light'} mode`);modeButton.title=`Switch to ${light?'dark':'light'} mode`;try{localStorage.setItem('colorMode',mode)}catch(e){}};
+setMode(mode);modeButton.onclick=()=>setMode(mode==='dark'?'light':'dark');
+onscroll=()=>$('#bar').style.width=scrollY/(document.body.scrollHeight-innerHeight)*100+'%';
+let mx=0,my=0;
+const track=e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5;
+const g=e.target.closest('.g,.btn,.shot,.glass');if(g){const r=g.getBoundingClientRect();g.style.setProperty('--x',e.clientX-r.left+'px');g.style.setProperty('--y',e.clientY-r.top+'px');
+if(g.matches('.shot')&&!calm)g.style.transform=`rotateY(${((e.clientX-r.left)/r.width-.5)*16}deg) rotateX(${(.5-(e.clientY-r.top)/r.height)*16}deg)`}};
+addEventListener('pointermove',track);addEventListener('pointerdown',track);
+all('.shot').forEach(s=>s.onpointerleave=()=>s.style.transform='');
+const cards=all('.c');let cur=0,sx=0;
+const flow=i=>{cur=(i+cards.length)%cards.length;cards.forEach((c,k)=>{const d=k-cur;c.style.transform=`translateX(${d*55}%) translateZ(${-Math.abs(d)*12}em) rotateY(${-d*40}deg)`;c.style.zIndex=9-Math.abs(d);c.style.opacity=d?.55:1})};
+cards.forEach((c,k)=>c.onclick=()=>flow(k));$('#prev').onclick=()=>flow(cur-1);$('#next').onclick=()=>flow(cur+1);
+$('#certs').onpointerdown=e=>sx=e.clientX;$('#certs').onpointerup=e=>{const d=e.clientX-sx;if(Math.abs(d)>50)flow(cur-Math.sign(d))};flow(0);
+const ring=$('#ring'),tools='Python,MicroPython,C++,Arduino,ESP8266,ESP32-S3,Pi Pico,HTML,CSS,JavaScript,Termux,Vim,Git,GitHub,Alight Motion,CapCut,3D printing,Soldering'.split(',');
+const tags=tools.map(t=>ring.appendChild(Object.assign(document.createElement('span'),{textContent:t})));
+let a=0,v=0,drag=false,lx=0,seen=false;
+new IntersectionObserver(e=>seen=e[e.length-1].isIntersecting).observe(ring);
+ring.onpointerdown=e=>{drag=true;lx=e.clientX;ring.setPointerCapture(e.pointerId)};
+ring.onpointermove=e=>{if(drag){v=(e.clientX-lx)*.006;a+=v;lx=e.clientX}};
+ring.onpointerup=ring.onpointercancel=()=>drag=false;
+(function spin(){if(!drag){a+=v+(calm?0:.002);v*=.94}const R=Math.min(ring.clientWidth/2-55,260);
+seen&&tags.forEach((s,i)=>{const y=1-(i+.5)*2/tags.length,r=Math.sqrt(1-y*y),p=i*2.4+a,z=Math.sin(p)*r,f=(z+1)/2;s.style.transform=`translate(-50%,-50%) translate(${Math.cos(p)*r*R}px,${y*200}px) scale(${.7+f*.4})`;s.style.opacity=.3+f*.7;s.style.zIndex=Math.round(f*8)});requestAnimationFrame(spin)})();
+const mail='creeperstarxelite@gmail.com';
+$('#form').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('button');b.disabled=true;b.textContent='Sending…';
+try{const r=await fetch(`https://formsubmit.co/ajax/${mail}`,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({email:$('#who').value,message:$('#note').value,_subject:'Portfolio message from '+$('#who').value})}),d=await r.json();
+if(String(d.success)!=='true')throw 0;f.reset();b.textContent='Sent'}catch{b.textContent='Not sent, try again'}
+b.disabled=false};
+$('#copy').onclick=e=>{const b=e.currentTarget;navigator.clipboard.writeText(mail).then(()=>b.textContent='Copied')};
+try{const cv=$('#wave'),re=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true}),sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(55,1,.1,100);
+const geo=new THREE.PlaneGeometry(18,12,48,34);geo.rotateX(-Math.PI/2);const g=new THREE.Group();g.position.set(0,-1.6,-1.5);
+const m1=new THREE.MeshBasicMaterial({wireframe:true,transparent:true,opacity:.35}),m2=new THREE.PointsMaterial({size:.045});
+g.add(new THREE.Mesh(geo,m1),new THREE.Points(geo,m2));sc.add(g);
+const size=()=>{re.setPixelRatio(Math.min(devicePixelRatio,1.5));re.setSize(cv.clientWidth,cv.clientHeight,false);cam.aspect=cv.clientWidth/cv.clientHeight;cam.updateProjectionMatrix()};size();addEventListener('resize',size);
+cam.position.set(0,1,7);const P=geo.attributes.position;
+paint=c=>{m1.color.setStyle(`rgb(${c.replaceAll(' ',',')})`);m2.color.copy(m1.color).lerp(new THREE.Color(0xffffff),.45);re.render(sc,cam)};paint(themes[th][1]);
+const draw=ms=>{const t=calm?0:ms/1000;if(scrollY<innerHeight){for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i);P.setY(i,Math.sin(x*.55+t*1.6)*.48+Math.cos(z*.65+t*1.2)*.36+Math.sin((x+z)*.35-t*1.1)*.22)}P.needsUpdate=true;g.rotation.y=Math.sin(t*.12)*.18;
+cam.position.x+=(mx*2-cam.position.x)*.04;cam.position.y+=(1-my-cam.position.y)*.04;cam.lookAt(0,-.5,0);re.render(sc,cam)}if(!calm)requestAnimationFrame(draw)};requestAnimationFrame(draw)}catch(e){}
